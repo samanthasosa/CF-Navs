@@ -1,3 +1,4 @@
+
 <svelte:options runes />
 
 <script lang="ts">
@@ -24,7 +25,6 @@
     searchBoxVisible?: boolean
     searchBoxShow?: boolean
     onOpenSearch?: () => AsyncVoid
-    onOpenGuide?: () => AsyncVoid
   }
 
   let {
@@ -42,23 +42,18 @@
     searchBoxVisible = false,
     searchBoxShow = true,
     onOpenSearch,
-    onOpenGuide,
   }: Props = $props()
 
   let showBackToTop = $state(false)
   let isMac = $state(false)
-  // 搜索框离屏时显示；`search_box_show=false` 时恒显，保证仍有搜索入口（REQ-01 / FR-1.2）。
+
+  // 搜索框离屏时显示；search_box_show=false 时恒显，保证仍有搜索入口。
   const showSearchButton = $derived(!searchBoxVisible || !searchBoxShow)
   const searchShortcutHint = $derived(isMac ? '⌘K' : 'Ctrl+K')
 
   function handleOpenSearch() {
     closeMenu()
     void onOpenSearch?.()
-  }
-
-  function handleOpenGuide() {
-    closeMenu()
-    void onOpenGuide?.()
   }
 
   // 菜单自己持有悬停状态和收起计时器；触发器与操作组之间移动时取消收起。
@@ -206,6 +201,7 @@
       <path d="m20 20-3.5-3.5" />
     </svg>
   </button>
+
   <button
     type="button"
     class="icon-button actions-menu-trigger"
@@ -227,6 +223,7 @@
       <circle cx="12" cy="12" r="3" />
     </svg>
   </button>
+
   <div
     class="actions-group"
     id={menuId}
@@ -240,16 +237,6 @@
   >
     <button
       type="button"
-      class="icon-button guide-button"
-      data-testid="home-guide-button"
-      onclick={handleOpenGuide}
-      title="使用指南"
-      aria-label="使用指南"
-    >
-      ?
-    </button>
-    <button
-      type="button"
       class="icon-button theme-toggle-button"
       data-testid="home-theme-toggle"
       class:is-dark={activeTheme === 'dark'}
@@ -260,6 +247,7 @@
     >
       {themeToggleIcon}
     </button>
+
     {#if isAuthenticated}
       <button
         type="button"
@@ -271,6 +259,7 @@
       >
         &#9881;
       </button>
+
       <button
         type="button"
         class="icon-button create-bookmark-button"
@@ -284,6 +273,7 @@
           <path d="M12 7v6M9 10h6" />
         </svg>
       </button>
+
       <button
         type="button"
         class="icon-button"
@@ -336,8 +326,7 @@
     gap: 0.5rem;
   }
 
-  /* 顶部导航模式：与固定导航栏（top:12px、高 52px）首行垂直居中对齐。
-     悬浮在导航栏之上（z-index 70 > 导航栏 60），宽视口右缘重叠时不被遮挡（OQ-C2）。 */
+  /* 顶部导航模式：与固定导航栏首行垂直居中对齐。 */
   .floating-actions.below-top-navigation {
     top: 1.125rem;
   }
@@ -438,9 +427,7 @@
     pointer-events: auto;
   }
 
-  /* 隐藏态移出 flex 流，避免在按钮组里留永久空槽/间隙（搜索框在视口内时的首页常态）。
-     绝对定位锚到 .floating-actions 角落，
-     因不可见（opacity/visibility/pointer-events）在各模式下均无视觉与交互影响。 */
+  /* 隐藏态移出 flex 流，避免在按钮组里留永久空槽/间隙。 */
   .search-fab:not(.is-visible) {
     position: absolute;
     top: 0;
@@ -472,11 +459,6 @@
     color: #bfdbfe;
     background: rgba(30, 58, 138, 0.55);
     border-color: rgba(96, 165, 250, 0.5);
-  }
-
-  .guide-button {
-    font-weight: 800;
-    font-size: 1.05rem;
   }
 
   .theme-toggle-button {
@@ -530,11 +512,10 @@
     }
 
     .floating-actions.below-top-navigation {
-      /* 顶部导航栏移动端占据 y≈8..56px 全宽；把折叠触发器下移到导航栏下方，与其错开不重叠 */
       top: 4rem;
     }
 
-    /* 窄屏将操作组横向展开到触发器左侧，不挡住首页标题与搜索框。 */
+    /* 窄屏将操作组横向展开到触发器左侧。 */
     .actions-group {
       position: absolute;
       top: 0;
@@ -588,7 +569,7 @@
     }
   }
 
-  /* 顶部导航模式的中屏布局会占用右上角空间，把操作组放到触发器下方。 */
+  /* 顶部导航模式的中屏布局会占用右上角空间。 */
   @media (min-width: 800px) and (max-width: 1650px) {
     .floating-actions.below-top-navigation {
       top: 4.5rem;
