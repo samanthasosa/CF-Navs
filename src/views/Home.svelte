@@ -14,7 +14,6 @@
   import HomeEmptyPanel from '../components/HomeEmptyPanel.svelte'
   import HomeFloatingActions from '../components/HomeFloatingActions.svelte'
   import HomeHeroSearch from '../components/HomeHeroSearch.svelte'
-  import GuideOverlay from '../components/GuideOverlay.svelte'
   import type { BookmarkReorganizeReq, NavigationSetting, PublicBookmark, PublicCategory, PublicSettings, ThemeMode } from '../../shared/types'
   import {
     bookmarkMatchesSearch,
@@ -36,7 +35,6 @@
     resolveHomeActiveSectionId,
     resolveHomeCategorySelection,
   } from '../lib/homeData'
-  import { resolveThemeAccentColor } from '../lib/appData'
   import { CARD_SIZE_DEFAULTS, CATEGORY_DISPLAY_DEFAULTS } from '../../shared/settings'
   import { buildCategoryTreeOptions } from '../lib/categorySelect'
   import { getPublicCategoryIds } from '../lib/adminListState'
@@ -79,7 +77,6 @@
     activeThemeMode?: ThemeMode
     onToggleTheme?: () => AsyncVoid
     onOpenSearch?: () => AsyncVoid
-    onGuideOpenChange?: (open: boolean) => void
   }
 
   let {
@@ -102,7 +99,6 @@
     activeThemeMode = 'auto',
     onToggleTheme = undefined,
     onOpenSearch = undefined,
-    onGuideOpenChange = undefined,
   }: Props = $props()
 
   // HomeHeroSearch 以 `bind:query` 写回。
@@ -129,7 +125,6 @@
   let homeSortDraft: PublicBookmark[] = $state.raw([])
   let homeSortError = $state('')
   let homeSortBottomInset = $state(0)
-  let guideOpen = $state(false)
   function setSortToolbarInset(inset: number): void { homeSortBottomInset = inset }
   // 只在下面的副作用里比较，不进模板。
   let lastFocusedCategoryId: number | null = null
@@ -515,25 +510,7 @@
     scrollSpySuppressedUntil = performance.now() + 600
   }
 
-  function openGuide(): void {
-    if (guideOpen) return
-    guideOpen = true
-    onGuideOpenChange?.(true)
-  }
-
-  function handleGuideClose(): void {
-    guideOpen = false
-    onGuideOpenChange?.(false)
-    void tick().then(() => document.querySelector<HTMLButtonElement>('[data-testid="home-actions-menu-trigger"]')?.focus())
-  }
-
   onMount(() => {
-    try {
-      if (localStorage.getItem('cf-navs:guide-seen') !== '1') openGuide()
-    } catch {
-      openGuide()
-    }
-
     window.addEventListener('scroll', scheduleActiveRootUpdate, { passive: true })
     window.addEventListener('wheel', interruptHomeScroll, { passive: true })
     window.addEventListener('touchstart', interruptHomeScroll, { passive: true })
@@ -550,7 +527,6 @@
   })
 
   onDestroy(() => {
-    if (guideOpen) onGuideOpenChange?.(false)
     stopSearchBoxObserver?.()
     stopSearchBoxObserver = null
     cancelSearchFilterUpdate()
@@ -571,7 +547,6 @@
 
 <div
   class="home-shell"
-  inert={guideOpen}
   class:top-navigation-layout={isTopNavigation}
   class:persistent-left-navigation={navigation.position === 'left' && navigation.always_expanded && persistentLeftExpanded}
   style={homeShellStyle}
@@ -591,7 +566,6 @@
     {searchBoxVisible}
     {searchBoxShow}
     {onOpenSearch}
-    onOpenGuide={openGuide}
   />
 
   <HomeHeroSearch
@@ -623,7 +597,7 @@
         {hasSearchQuery}
         query={normalizeSearchQuery(searchQuery)}
         settled={searchQuery === deferredSearchQuery && !searchComposing}
-        active={!guideOpen}
+        active={true}
         showVisual={hasSearchQuery}
         visibleCategoriesCount={visibleCategories.length}
         {visibleBookmarkCount}
@@ -864,7 +838,7 @@
   </div>
 
   {#if homeSortMode || homeSortError}
-    <div class="home-sort-bar" use:observeSortToolbar={setSortToolbarInset} class:error-state={Boolean(homeSortError)} role="toolbar" aria-label="跨分类排序操作" inert={guideOpen}>
+    <div class="home-sort-bar" use:observeSortToolbar={setSortToolbarInset} class:error-state={Boolean(homeSortError)} role="toolbar" aria-label="跨分类排序操作">
       {#if homeSortError}
         <span class="home-sort-message home-sort-error" role="alert">保存排序失败：{homeSortError}</span>
         <button type="button" class="home-sort-cancel" onclick={cancelHomeSort}>关闭</button>
@@ -879,21 +853,13 @@
   {/if}
 
   {#if settings?.footer_html}
-    <footer class="home-footer" inert={guideOpen}>
+    <footer class="home-footer">
       <!-- 页脚 HTML 由管理员在后台设置中填写，按设计原样渲染（可信输入）。 -->
       <!-- eslint-disable-next-line svelte/no-at-html-tags -->
       {@html settings.footer_html}
     </footer>
   {/if}
 </div>
-
-<GuideOverlay
-  open={guideOpen}
-  activeTheme={activeTheme}
-  accentColor={resolveThemeAccentColor(settings, activeTheme)}
-  cardStyle={settings?.card_style ?? 'info'}
-  onClose={handleGuideClose}
-/>
 
 <style>
   .home-shell {
