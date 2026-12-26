@@ -1,3 +1,4 @@
+
 <svelte:options runes />
 
 <script lang="ts">
@@ -91,6 +92,7 @@
     if (typeof window === 'undefined') return false
     return window.location.pathname === '/admin' || window.location.pathname === '/admin/'
   }
+
   // 7 个按需加载的视图 / 模态。保持 `import()` 字面量，Vite 才会按原样分包（firstScreenChunks 测试兜底）。
   // 安装 / 找回密码视图只在首次部署或忘记密码时出现，不进首屏 chunk（代码审查二轮第 4 项）。
   const lazyComponents = createLazyComponentRegistry({
@@ -102,6 +104,7 @@
     Install: () => import('./views/Install.svelte'),
     Recover: () => import('./views/Recover.svelte'),
   })
+
   const {
     Admin: AdminComponent,
     LoginModal: LoginModalComponent,
@@ -111,9 +114,11 @@
     Install: InstallComponent,
     Recover: RecoverComponent,
   } = lazyComponents.components
+
   // 分类与书签共用一个编辑意图计数器（见 lib/appEditIntent），两个控制器注入同一个实例。
   const editIntent = createEditIntentCounter()
   const authViewIntent = createAuthViewIntent()
+
   // 各用例控制器共用的同名依赖只在这里写一次，再展开进每个控制器：依赖对象的属性名不会被压缩，
   // 逐个控制器重复书写会让首屏 index 每步多出约 1.7 kB。每个控制器只取自己声明的那几项；
   // 编辑框重置经箭头函数转发给稍后创建的控制器（只在用户操作时调用）。
@@ -153,6 +158,7 @@
       currentView = view
     },
   }
+
   // 启动 / 安装 / 找回流程见 lib/appBootController：控制器持有 booting / installState / recoverActive，
   // rootError / currentView / loginModalOpen 仍归 App，经下列回调在原先的时机读写。
   const boot = createAppBootController({
@@ -171,6 +177,7 @@
     initializeAuth: () => authStore.initialize(),
     getRootError: () => rootError,
   })
+
   const initialBootState = boot.getState()
   let booting = $state(initialBootState.booting)
   let installState = $state.raw(initialBootState.installState)
@@ -188,16 +195,16 @@
       lazyViewError = '页面资源加载失败，请检查网络后刷新重试。'
     })
   }
+
   let loginModalOpen = $state(false)
   let homeFocusCategoryId: number | null = $state(null)
-  let homeGuideOpen = $state(false)
   let spotlightOpen = $state(false)
   let spotlightReturnFocus: HTMLElement | null = $state.raw(null)
   let viewBookmark: PublicBookmark | null = $state.raw(null)
   let viewBookmarkReturnFocus: HTMLElement | null = $state.raw(null)
 
   function anyBlockingModalOpen(): boolean {
-    return loginModalOpen || homeGuideOpen || categoryModalOpen || bookmarkModalOpen || Boolean(confirmDialog) || Boolean(viewBookmark)
+    return loginModalOpen || categoryModalOpen || bookmarkModalOpen || Boolean(confirmDialog) || Boolean(viewBookmark)
   }
 
   async function openSpotlight(): Promise<void> {
@@ -246,7 +253,7 @@
     // The native Spotlight dialog handles its own Escape cancel request.
     if (spotlightOpen && event.key === 'Escape') return
     const action = resolveGlobalShortcut(event, {
-      homeActive: currentView === 'home' && canSeeHome && !homeGuideOpen,
+      homeActive: currentView === 'home' && canSeeHome,
       spotlightOpen,
     })
     if (!action) return
@@ -571,7 +578,6 @@
           activeThemeMode={themeMode}
           onToggleTheme={handleToggleTheme}
           onOpenSearch={openSpotlight}
-          onGuideOpenChange={(open) => { homeGuideOpen = open }}
         />
       </div>
     {:else if currentView === 'login'}
@@ -615,7 +621,7 @@
         canSeeHome={canSeeHome}
         onOpenLogin={authController.openLogin}
         onLogout={authController.logout}
-      onSwitchToHome={() => { replaceBrowserPath('/'); currentView = 'home' }}
+        onSwitchToHome={() => { replaceBrowserPath('/'); currentView = 'home' }}
         onOpenCreateCategory={openAdminCreateCategory}
         onEditCategory={openAdminEditCategory}
         onDeleteCategory={categoryController.remove}
@@ -713,7 +719,6 @@
     {#if viewBookmark}
       <BookmarkLinkModal title={viewBookmark.title} url={viewBookmark.url} returnFocusTo={viewBookmarkReturnFocus} onClose={closeBookmarkView} />
     {/if}
-
 
     <ConfirmDialog
       open={Boolean(confirmDialog)}
